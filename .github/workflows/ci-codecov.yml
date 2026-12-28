@@ -134,7 +134,23 @@ jobs:
           npm install --no-package-lock ../../smoke/ui-*.tgz react react-dom vite @vitejs/plugin-react typescript @types/react @types/react-dom
           npm run build
 
+      # Dependabot and fork pull requests run without repository secrets, and
+      # Codecov rejects tokenless uploads, so skip the upload rather than fail.
+      - name: Check for Codecov token
+        id: codecov
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        shell: bash
+        run: |
+          if [[ -n "$CODECOV_TOKEN" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Codecov upload skipped::CODECOV_TOKEN is not available to this run (Dependabot or fork pull request)."
+          fi
+
       - name: Upload coverage to Codecov
+        if: ${{ steps.codecov.outputs.available == 'true' }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
